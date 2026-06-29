@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tokenmaxxing-api
+  namespace: tokenmaxxing
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tokenmaxxing-api
+  template:
+    metadata:
+      labels:
+        app: tokenmaxxing-api
+    spec:
+      containers:
+        - name: tokenmaxxing-api
+          image: ongzichuan/tokenmaxxing:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: tokenmaxxing-secret
