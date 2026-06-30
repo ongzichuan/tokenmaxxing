@@ -4,3 +4,5 @@ python-dotenv
 requests
 langchain
 langchain-openai
+langchain-core
+langgraph

@@ -19,4 +19,3 @@ def add_message(chat_id, role, content):
 
 def get_history(chat_id):
     return conversation_memory.get(chat_id, [])
-

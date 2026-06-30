@@ -1,38 +1,17 @@
-
 import os
 import requests
+
 from fastapi import FastAPI, Request
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
-from langchain_core.messages import HumanMessage, SystemMessage
+
 from app.memory import add_message, get_history
+from app.services.agent_service import run_agent
 
 load_dotenv()
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
 app = FastAPI(title="TokenMaxxing Agent Runtime")
-
-llm = ChatOpenAI(
-    model="gpt-4o-mini",
-    api_key=OPENAI_API_KEY,
-    temperature=0.3
-)
-
-
-def load_soul():
-    try:
-        with open("app/soul.md", "r", encoding="utf-8") as file:
-            return file.read()
-    except Exception:
-        return """
-You are TokenMaxxing, an Agentic AI assistant.
-Answer clearly and practically.
-"""
-
-
-SYSTEM_PROMPT = load_soul()
 
 
 def send_telegram_message(chat_id: int, text: str):
@@ -70,43 +49,34 @@ async def telegram_webhook(request: Request):
         return {"ok": True}
 
     try:
-
-        # Save current user message
         add_message(chat_id, "user", text)
-
-        # Build conversation history
-        messages = [
-            SystemMessage(content=SYSTEM_PROMPT)
-        ]
 
         history = get_history(chat_id)
 
+        conversation_history = ""
+
         for item in history:
-
             if item["role"] == "user":
-                messages.append(
-                    HumanMessage(content=item["content"])
-                )
+                conversation_history += f"User: {item['content']}\n"
             else:
-                messages.append(
-                    SystemMessage(content=item["content"])
-                )
+                conversation_history += f"Assistant: {item['content']}\n"
 
-        # Ask OpenAI
-        response = llm.invoke(messages)
+        response_text = run_agent(
+            user_input=text,
+            conversation_history=conversation_history
+        )
 
-        # Save assistant reply into memory
-        add_message(chat_id, "assistant", response.content)
+        add_message(chat_id, "assistant", response_text)
 
-        # Reply to Telegram
-        send_telegram_message(chat_id, response.content)
+        send_telegram_message(
+            chat_id,
+            response_text
+        )
 
     except Exception as e:
-
         send_telegram_message(
             chat_id,
             f"Error: {str(e)}"
         )
 
     return {"ok": True}
-
